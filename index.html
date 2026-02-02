@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOOM 💣</title>
+
+<style>
+body {
+  margin: 0;
+  background: #0f172a;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.hidden { display: none; }
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+}
+
+.balance {
+  margin-left: 14px;
+  font-size: 20px;
+}
+
+/* MENU */
+#menu {
+  padding: 20px;
+}
+
+.bomb-btn {
+  margin-top: 40px;
+  width: 100%;
+  height: 25vh;
+  background: #1e293b;
+  border-radius: 20px;
+  font-size: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* GAME */
+#game {
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.cell {
+  height: 60px;
+  background: #334155;
+  border-radius: 10px;
+}
+
+.safe { background: #22c55e; }
+.bomb { background: #ef4444; }
+
+.controls {
+  margin-top: 10px;
+}
+
+.controls label {
+  display: block;
+  margin-top: 10px;
+}
+
+/* КОРОТКИЙ ПОЛЗУНОК */
+input[type="range"] {
+  width: 60%;
+}
+
+input, button {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="avatar">👤</div>
+  <div class="balance">💰 <span id="balance">100</span></div>
+</div>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="bomb-btn" onclick="openGame()">bomb 💣</div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="grid" id="grid"></div>
+
+  <div class="controls">
+    <label>
+      💣 Бомбы: <span id="bombCount">2</span>
+      <br>
+      <input type="range" min="2" max="10" value="2" id="bombSlider">
+    </label>
+
+    <label>
+      💰 Ставка:
+      <input type="number" id="bet" min="1" value="10">
+    </label>
+
+    <div>Множитель: <span id="mult">1.00</span>x</div>
+
+    <button onclick="startGame()">▶️ Играть</button>
+    <button onclick="takeWin()">💰 Забрать выигрыш</button>
+    <button onclick="back()">⬅️ В меню</button>
+  </div>
+</div>
+
+<script>
+let balance = Number(localStorage.getItem("balance"));
+if (isNaN(balance)) {
+  balance = 100;
+  localStorage.setItem("balance", balance);
+}
+
+let bombs = [];
+let clickedCells = [];
+let multiplier = 1;
+let bet = 0;
+let gameActive = false;
+let gameStarted = false;
+
+updateBalance();
+
+/* UI */
+document.getElementById("bombSlider").oninput = e =>
+  document.getElementById("bombCount").textContent = e.target.value;
+
+function openGame() {
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  resetGrid();
+}
+
+function back() {
+  gameActive = false;
+  gameStarted = false;
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+}
+
+function resetGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  for (let i = 0; i < 20; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.onclick = () => clickCell(cell, i);
+    grid.appendChild(cell);
+  }
+}
+
+/* ▶️ СТАРТ ИГРЫ */
+function startGame() {
+  if (gameStarted) return;
+
+  bet = Number(document.getElementById("bet").value);
+  if (bet <= 0 || bet > balance) return;
+
+  const bombCount = Number(document.getElementById("bombSlider").value);
+
+  balance -= bet;
+  saveBalance();
+
+  bombs = [];
+  clickedCells = [];
+  gameStarted = true;
+  gameActive = true;
+
+  multiplier = 1 + 0.09 + (bombCount - 2) * 0.10;
+  updateMult();
+
+  while (bombs.length < bombCount) {
+    let r = Math.floor(Math.random() * 20);
+    if (!bombs.includes(r)) bombs.push(r);
+  }
+}
+
+function clickCell(cell, index) {
+  if (!gameActive || !gameStarted) return;
+  if (clickedCells.includes(index)) return;
+
+  clickedCells.push(index);
+
+  if (bombs.includes(index)) {
+    cell.classList.add("bomb");
+    gameActive = false;
+  } else {
+    cell.classList.add("safe");
+    multiplier += 0.11;
+    updateMult();
+  }
+}
+
+function takeWin() {
+  if (!gameActive || !gameStarted) return;
+
+  const win = Math.floor(bet * multiplier);
+  balance += win;
+  saveBalance();
+  gameActive = false;
+  gameStarted = false;
+}
+
+function saveBalance() {
+  localStorage.setItem("balance", balance);
+  updateBalance();
+}
+
+function updateBalance() {
+  document.getElementById("balance").textContent = balance;
+}
+
+function updateMult() {
+  document.getElementById("mult").textContent = multiplier.toFixed(2);
+}
+</script>
+
+</body>
+</html>
